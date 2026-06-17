@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Records — EduTrack{% endblock %}
+{% block nav_links %}
+<a href="{{ url_for('advisor_dashboard') }}"   class="nav-link">Dashboard</a>
+<a href="{{ url_for('advisor_students') }}"    class="nav-link">Students</a>
+<a href="{{ url_for('low_attendance') }}"      class="nav-link">Low Attendance</a>
+<a href="{{ url_for('advisor_corrections') }}" class="nav-link">Corrections</a>
+<a href="{{ url_for('advisor_records') }}"     class="nav-link active">Records</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <div class="page-title">Attendance Records</div>
+        <div class="page-sub">Filter and export records for {{ session.get('class_name') }}</div>
+    </div>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+        <a href="{{ url_for('export_pdf') }}?date={{ f_date }}&subject={{ f_subject }}&student={{ f_student }}"
+           class="btn btn-blue" data-action="export">⬇ Full PDF</a>
+        {% if f_subject %}
+        <a href="{{ url_for('export_pdf') }}?subject={{ f_subject }}"
+           class="btn btn-ghost" data-action="export">⬇ {{ f_subject }} PDF</a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="filter-card">
+    <form method="GET" action="{{ url_for('advisor_records') }}">
+        <div class="filter-row">
+            <div class="form-group">
+                <label class="form-label">Date</label>
+                <input class="form-control" type="date" name="date" value="{{ f_date }}">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Subject</label>
+                <select class="form-control" name="subject">
+                    <option value="">— All Subjects —</option>
+                    {% for s in subjects %}
+                    <option value="{{ s.subject }}" {% if f_subject==s.subject %}selected{% endif %}>{{ s.subject }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Student Name / Roll</label>
+                <input class="form-control" type="text" name="student" value="{{ f_student }}" placeholder="Search...">
+            </div>
+            <div style="display:flex;gap:.5rem;align-items:flex-end;">
+                <button type="submit" class="btn btn-blue">Apply</button>
+                <a href="{{ url_for('advisor_records') }}" class="btn btn-ghost">Clear</a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Stats -->
+{% if records %}
+<div class="stats-grid stagger" style="margin-bottom:1.25rem;">
+    <div class="stat-card sc-blue"><div class="stat-num" data-target="{{ records|length }}">0</div><div class="stat-label">Total Records</div></div>
+    <div class="stat-card sc-green"><div class="stat-num" data-target="{{ present }}">0</div><div class="stat-label">Present</div></div>
+    <div class="stat-card sc-red"><div class="stat-num" data-target="{{ absent }}">0</div><div class="stat-label">Absent</div></div>
+    <div class="stat-card sc-yellow"><div class="stat-num">{{ rate }}%</div><div class="stat-label">Attendance Rate</div></div>
+</div>
+{% endif %}
+
+<div class="table-card">
+    <div class="table-head">
+        <span class="table-title">{{ records|length }} record(s)</span>
+        <input class="search-input" type="text" placeholder="Search..." oninput="filterTable(this,'recTable')">
+    </div>
+    <div class="table-wrap">
+        <table class="data-table" id="recTable">
+            <thead>
+                <tr><th>#</th><th>Roll No.</th><th>Student</th><th>Subject</th><th>Period</th><th>Date</th><th>Status</th></tr>
+            </thead>
+            <tbody class="row-stagger">
+                {% for r in records %}
+                <tr>
+                    <td style="color:var(--text3);font-size:.7rem;">{{ loop.index }}</td>
+                    <td><span class="roll-tag">{{ r.roll_number }}</span></td>
+                    <td class="td-name"><div class="avatar">{{ r.student_name[0] }}</div>{{ r.student_name }}</td>
+                    <td>{{ r.subject }}</td>
+                    <td style="text-align:center;">{{ r.period_number }}</td>
+                    <td style="font-size:.78rem;">{{ r.date.strftime('%d %b %Y') if r.date else '' }}</td>
+                    <td>
+                        <span class="badge {% if r.status=='Present' %}badge-green{% else %}badge-red{% endif %}">
+                            {% if r.status=='Present' %}✓{% else %}✕{% endif %} {{ r.status }}
+                        </span>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="td-empty">No records match your filters.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Mark Attendance — EduTrack{% endblock %}
+{% block nav_links %}
+{% if session.get('role') == 'advisor' %}
+<a href="{{ url_for('advisor_dashboard') }}" class="nav-link">← Dashboard</a>
+{% else %}
+<a href="{{ url_for('faculty_home') }}" class="nav-link">← Back</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <div class="page-title">Mark Attendance</div>
+        <div class="page-sub">
+            {{ assignment.subject }} · Period {{ assignment.period_number }} ·
+            {{ assignment.class_name }} · <strong style="color:var(--blue);">{{ att_date }}</strong>
+        </div>
+    </div>
+</div>
+
+{% if locked %}
+<!-- LOCKED STATE — read only -->
+<div class="alert alert-red" style="margin-bottom:1.25rem;">
+    <span>🔒</span>
+    <div>
+        <strong>Attendance is locked</strong> for this date.
+        Students can raise a correction request if they were wrongly marked.
+        Only advisor approval can change a locked record.
+    </div>
+</div>
+
+<div class="table-card">
+    <div class="table-head"><span class="table-title">Submitted — {{ students|length }} students</span></div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>#</th><th>Student</th><th>Roll No.</th><th>Status</th></tr></thead>
+            <tbody class="row-stagger">
+                {% for student in students %}
+                {% set cur = existing.get(student.id, 'Absent') %}
+                <tr>
+                    <td style="color:var(--text3);font-size:.72rem;">{{ loop.index }}</td>
+                    <td class="td-name"><div class="avatar">{{ student.name[0] }}</div>{{ student.name }}</td>
+                    <td><span class="roll-tag">{{ student.roll_number }}</span></td>
+                    <td><span class="badge {% if cur=='Present' %}badge-green{% else %}badge-red{% endif %}">
+                        {% if cur=='Present' %}✓{% else %}✕{% endif %} {{ cur }}
+                    </span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% else %}
+<!-- MARK ATTENDANCE FORM -->
+<form method="POST" action="{{ url_for('mark_attendance', assignment_id=assignment.id) }}?date={{ att_date }}">
+    <input type="hidden" name="date" value="{{ att_date }}">
+
+    <div class="table-card">
+        <div class="table-head">
+            <span class="table-title">{{ assignment.class_name }} — {{ students|length }} Students</span>
+            <div style="display:flex;gap:.5rem;align-items:center;">
+                <span id="pDisplay" style="font-size:.78rem;font-weight:700;color:var(--green);">✅ 0 Present</span>
+                <span id="aDisplay" style="font-size:.78rem;font-weight:700;color:var(--red);">❌ 0 Absent</span>
+            </div>
+        </div>
+
+        <div class="bulk-bar">
+            <span style="font-size:.76rem;color:var(--text3);">Subject: <strong style="color:var(--text);">{{ assignment.subject }}</strong></span>
+            <div style="display:flex;gap:.5rem;">
+                <button type="button" class="btn btn-green btn-sm" onclick="markAll('Present')">✅ All Present</button>
+                <button type="button" class="btn btn-ghost btn-sm"  onclick="markAll('Absent')">❌ All Absent</button>
+            </div>
+        </div>
+
+        <!-- Each student has a UNIQUE radio name (status_<student_id>)
+             This fixes the bug where marking one student affects others.
+             A hidden input 'statuses' is synced via JS for form submission. -->
+        {% for student in students %}
+        {% set cur = existing.get(student.id, 'Absent') %}
+        <div class="att-row" style="animation-delay:{{ loop.index0 * 0.04 }}s;">
+            <div class="att-name">
+                <div class="avatar">{{ student.name[0] }}</div>
+                <div>
+                    <div class="att-sname">{{ student.name }}</div>
+                    <span class="roll-tag">{{ student.roll_number }}</span>
+                </div>
+            </div>
+            <input type="hidden" name="student_ids" value="{{ student.id }}">
+            <input type="hidden" name="statuses" id="sv_{{ student.id }}" value="{{ cur }}">
+
+            <div class="toggle-group">
+                <label class="toggle-opt present-opt">
+                    <input type="radio" name="sr_{{ student.id }}" value="Present"
+                           {% if cur == 'Present' %}checked{% endif %}
+                           onchange="sync({{ student.id }},'Present');updateCount();">
+                    <span class="toggle-label">✅ Present</span>
+                </label>
+                <label class="toggle-opt absent-opt">
+                    <input type="radio" name="sr_{{ student.id }}" value="Absent"
+                           {% if cur == 'Absent' %}checked{% endif %}
+                           onchange="sync({{ student.id }},'Absent');updateCount();">
+                    <span class="toggle-label">❌ Absent</span>
+                </label>
+            </div>
+        </div>
+        {% else %}
+        <div class="td-empty">No students found in this class.</div>
+        {% endfor %}
+
+        {% if students %}
+        <div style="padding:1rem 1.25rem;border-top:1px solid var(--border);">
+            <button type="submit" class="btn btn-blue btn-lg" onclick="playSuccess()">
+                💾 Save & Lock Attendance
+            </button>
+        </div>
+        {% endif %}
+    </div>
+</form>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function sync(id, val) {
+        document.getElementById('sv_' + id).value = val;
+    }
+    function updateCount() {
+        let p = 0, a = 0;
+        document.querySelectorAll('input[name^="sr_"]:checked').forEach(r => {
+            r.value === 'Present' ? p++ : a++;
+        });
+        document.getElementById('pDisplay').textContent = `✅ ${p} Present`;
+        document.getElementById('aDisplay').textContent = `❌ ${a} Absent`;
+    }
+    function markAll(status) {
+        document.querySelectorAll('input[name^="sr_"][value="' + status + '"]').forEach(r => {
+            r.checked = true;
+            const id = r.name.replace('sr_', '');
+            sync(id, status);
+        });
+        updateCount();
+        playClick();
+    }
+    document.addEventListener('DOMContentLoaded', updateCount);
+</script>
+{% endblock %}

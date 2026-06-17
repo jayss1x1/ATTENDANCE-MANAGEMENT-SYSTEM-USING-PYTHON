@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Correction Requests — EduTrack{% endblock %}
+{% block nav_links %}
+<a href="{{ url_for('advisor_dashboard') }}"   class="nav-link">Dashboard</a>
+<a href="{{ url_for('advisor_students') }}"    class="nav-link">Students</a>
+<a href="{{ url_for('low_attendance') }}"      class="nav-link">Low Attendance</a>
+<a href="{{ url_for('advisor_corrections') }}" class="nav-link active">Corrections</a>
+<a href="{{ url_for('advisor_records') }}"     class="nav-link">Records</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <div class="page-title">Correction Requests</div>
+        <div class="page-sub">Review and approve or reject student attendance correction requests</div>
+    </div>
+    <span class="badge badge-yellow" style="font-size:.85rem;padding:.4rem .9rem;">
+        {{ corrections|length }} pending
+    </span>
+</div>
+
+{% if corrections %}
+<div class="table-card">
+    <div class="table-head">
+        <span class="table-title">Pending Requests</span>
+        <input class="search-input" type="text" placeholder="Search..." oninput="filterTable(this,'corrTable')">
+    </div>
+    <div class="table-wrap">
+        <table class="data-table" id="corrTable">
+            <thead>
+                <tr>
+                    <th>#</th><th>Student</th><th>Subject</th>
+                    <th>Date</th><th>Marked As</th><th>Reason</th><th>Actions</th>
+                </tr>
+            </thead>
+            <tbody class="row-stagger">
+                {% for cr in corrections %}
+                <tr>
+                    <td style="color:var(--text3);font-size:.72rem;">{{ loop.index }}</td>
+                    <td class="td-name">
+                        <div class="avatar">{{ cr.student_name[0] }}</div>
+                        <div>
+                            <div>{{ cr.student_name }}</div>
+                            <span class="roll-tag">{{ cr.roll_number }}</span>
+                        </div>
+                    </td>
+                    <td>{{ cr.subject }}</td>
+                    <td style="font-size:.8rem;">{{ cr.date.strftime('%d %b %Y') if cr.date else '' }}</td>
+                    <td><span class="badge badge-red">{{ cr.status }}</span></td>
+                    <td style="font-size:.78rem;color:var(--text3);max-width:200px;">{{ cr.reason }}</td>
+                    <td class="td-actions">
+                        <form method="POST" action="{{ url_for('handle_correction', cid=cr.id, action='approve') }}" style="display:inline;">
+                            <button type="submit" class="btn btn-green btn-sm">✓ Approve</button>
+                        </form>
+                        <form method="POST" action="{{ url_for('handle_correction', cid=cr.id, action='reject') }}" style="display:inline;">
+                            <button type="submit" class="btn btn-ghost btn-sm">✕ Reject</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% else %}
+<div style="text-align:center;padding:4rem;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);">
+    <div style="font-size:2.5rem;margin-bottom:.75rem;">✅</div>
+    <div style="font-size:1.1rem;font-weight:700;color:var(--green);">No pending correction requests</div>
+    <div style="font-size:.85rem;color:var(--text3);margin-top:.3rem;">All caught up!</div>
+</div>
+{% endif %}
+{% endblock %}

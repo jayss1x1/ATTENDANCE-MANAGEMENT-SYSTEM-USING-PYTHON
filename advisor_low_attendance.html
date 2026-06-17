@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — EduTrack{% endblock %}
+{% block nav_links %}
+<a href="{{ url_for('advisor_dashboard') }}"  class="nav-link active">Dashboard</a>
+<a href="{{ url_for('advisor_students') }}"   class="nav-link">Students</a>
+<a href="{{ url_for('low_attendance') }}"     class="nav-link">
+    Low Attendance
+    {% if below75_count > 0 %}<span class="nav-badge">{{ below75_count }}</span>{% endif %}
+</a>
+<a href="{{ url_for('advisor_corrections') }}" class="nav-link">
+    Corrections
+    {% if pending_count > 0 %}<span class="nav-badge">{{ pending_count }}</span>{% endif %}
+</a>
+<a href="{{ url_for('advisor_records') }}"    class="nav-link">Records</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <div class="page-title">Hello, {{ session.get('user_name').split()[0] }}! 👋</div>
+        <div class="page-sub">{{ session.get('class_name') }} · {{ session.get('department') }} · {{ today.strftime('%d %B %Y') }}</div>
+    </div>
+</div>
+
+<!-- Consecutive Absence Alerts -->
+{% if consecutive_alerts %}
+<div style="margin-bottom:1.25rem;">
+    {% for a in consecutive_alerts %}
+    <div class="alert alert-red">
+        <span>🚨</span>
+        <div><strong>{{ a.name }}</strong> ({{ a.roll }}) absent for <strong>{{ a.days }} consecutive days</strong></div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- Stats -->
+<div class="stats-grid stagger">
+    <div class="stat-card sc-blue">
+        <div class="stat-icon">👥</div>
+        <div class="stat-num" data-target="{{ total_students }}">0</div>
+        <div class="stat-label">Total Students</div>
+    </div>
+    <div class="stat-card sc-green">
+        <div class="stat-icon">✅</div>
+        <div class="stat-num" data-target="{{ present_today }}">0</div>
+        <div class="stat-label">Present Today</div>
+    </div>
+    <div class="stat-card sc-red">
+        <div class="stat-icon">❌</div>
+        <div class="stat-num" data-target="{{ absent_today }}">0</div>
+        <div class="stat-label">Absent Today</div>
+    </div>
+    <div class="stat-card sc-yellow">
+        <div class="stat-icon">⚠️</div>
+        <div class="stat-num" data-target="{{ below75_count }}">0</div>
+        <div class="stat-label">Below 75%</div>
+    </div>
+</div>
+
+<!-- Quick Mark Periods -->
+<div class="section-label">📝 Mark Attendance — Today's Periods</div>
+<div class="assignment-grid stagger" style="margin-bottom:1.75rem;">
+    {% for asgn in my_assignments %}
+    <a href="{{ url_for('mark_attendance', assignment_id=asgn.id) }}?date={{ today }}" class="assignment-card">
+        <div class="asgn-period">Period {{ asgn.period_number }}</div>
+        <div class="asgn-subject">{{ asgn.subject }}</div>
+        <div class="asgn-class"><span class="roll-tag" style="font-size:.68rem;">{{ asgn.class_name }}</span></div>
+        <div class="asgn-arrow">Mark Now →</div>
+    </a>
+    {% endfor %}
+</div>
+
+<!-- Student Overview Table -->
+<div class="section-label">👥 Student Overview</div>
+<div class="table-card">
+    <div class="table-head">
+        <span class="table-title">{{ session.get('class_name') }} — {{ student_stats|length }} Students</span>
+        <div style="display:flex;gap:.5rem;align-items:center;">
+            <input class="search-input" type="text" placeholder="Search..." oninput="filterTable(this,'stuTable')">
+            <a href="{{ url_for('advisor_students') }}" class="btn btn-blue btn-sm">Manage →</a>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table" id="stuTable">
+            <thead>
+                <tr>
+                    <th>#</th><th>Student</th><th>Roll No.</th>
+                    <th>Present</th><th>Absent</th><th>Attendance %</th><th>Status</th>
+                </tr>
+            </thead>
+            <tbody class="row-stagger">
+                {% for s in student_stats %}
+                <tr>
+                    <td style="color:var(--text3);font-size:.72rem;">{{ loop.index }}</td>
+                    <td class="td-name"><div class="avatar">{{ s.name[0] }}</div>{{ s.name }}</td>
+                    <td><span class="roll-tag">{{ s.roll }}</span></td>
+                    <td style="color:var(--green);font-weight:700;">{{ s.present }}</td>
+                    <td style="color:var(--red);font-weight:700;">{{ s.absent }}</td>
+                    <td style="min-width:160px;">
+                        <div style="display:flex;align-items:center;gap:.6rem;">
+                            <div class="progress-bg">
+                                <div class="progress-fill {% if s.percentage>=75 %}pf-green{% elif s.percentage>=50 %}pf-yellow{% else %}pf-red{% endif %}"
+                                     data-w="{{ s.percentage }}" style="width:0%;"></div>
+                            </div>
+                            <span style="font-weight:800;font-size:.78rem;min-width:34px;
+                                color:{% if s.percentage>=75 %}var(--green){% elif s.percentage>=50 %}var(--yellow){% else %}var(--red){% endif %};">
+                                {{ s.percentage }}%
+                            </span>
+                        </div>
+                    </td>
+                    <td>
+                        {% if s.total == 0 %}<span class="badge badge-gray">No data</span>
+                        {% elif s.below75 %}<span class="badge badge-red">⚠ Below 75%</span>
+                        {% else %}<span class="badge badge-green">✓ Good</span>{% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="td-empty">No students yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

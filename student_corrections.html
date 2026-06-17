@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Notifications — EduTrack{% endblock %}
+{% block nav_links %}
+{% if session.get('role') == 'advisor' %}
+<a href="{{ url_for('advisor_dashboard') }}" class="nav-link">← Dashboard</a>
+{% elif session.get('role') == 'teacher' %}
+<a href="{{ url_for('faculty_home') }}" class="nav-link">← Back</a>
+{% else %}
+<a href="{{ url_for('student_dashboard') }}" class="nav-link">← Dashboard</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <div class="page-title">Notifications 🔔</div>
+        <div class="page-sub">{{ unread }} unread notification(s)</div>
+    </div>
+    {% if notifs %}
+    <form method="POST" action="{{ url_for('dismiss_all') }}">
+        <button type="submit" class="btn btn-ghost" data-action="dismiss">✕ Dismiss All</button>
+    </form>
+    {% endif %}
+</div>
+
+{% if notifs %}
+<div class="table-card">
+    {% for n in notifs %}
+    <div class="notif-item {% if not n.is_read %}unread{% endif %}"
+         style="animation-delay:{{ loop.index0 * 0.05 }}s;">
+        <span class="notif-icon">
+            {% if n.type == 'warning' %}⚠️
+            {% elif n.type == 'error' %}🚨
+            {% elif n.type == 'success' %}✅
+            {% else %}ℹ️{% endif %}
+        </span>
+        <div style="flex:1;">
+            <div class="notif-msg">{{ n.message }}</div>
+            <div class="notif-time">{{ n.created_at.strftime('%d %b %Y, %I:%M %p') if n.created_at else '' }}</div>
+        </div>
+        {% if not n.is_read %}
+        <form method="POST" action="{{ url_for('dismiss_one', nid=n.id) }}" style="flex-shrink:0;">
+            <button type="submit" class="btn btn-ghost btn-sm" data-action="dismiss" title="Dismiss">✕</button>
+        </form>
+        {% else %}
+        <span class="badge badge-gray" style="flex-shrink:0;">Read</span>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div style="text-align:center;padding:4rem;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);">
+    <div style="font-size:2.5rem;margin-bottom:.75rem;">🔔</div>
+    <div style="font-size:1.1rem;font-weight:700;color:var(--text2);">No notifications</div>
+    <div style="font-size:.85rem;color:var(--text3);margin-top:.3rem;">You're all caught up!</div>
+</div>
+{% endif %}
+{% endblock %}

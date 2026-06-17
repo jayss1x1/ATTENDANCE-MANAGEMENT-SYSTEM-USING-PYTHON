@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}My Attendance — EduTrack{% endblock %}
+{% block nav_links %}
+<a href="{{ url_for('student_dashboard') }}"  class="nav-link active">Dashboard</a>
+<a href="{{ url_for('student_history') }}"    class="nav-link">History</a>
+<a href="{{ url_for('student_corrections') }}" class="nav-link">Corrections</a>
+<a href="{{ url_for('change_password') }}"    class="nav-link">Change Password</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <div class="page-title">My Attendance</div>
+        <div class="page-sub">{{ session.get('class_name') }} · {{ session.get('department') }}</div>
+    </div>
+</div>
+
+<!-- Below 75 Warning -->
+{% set below_list = subject_stats | selectattr('below75') | list %}
+{% if below_list %}
+<div class="alert alert-red" style="margin-bottom:1.25rem;">
+    <span>⚠️</span>
+    <div>
+        <strong>Attendance Warning!</strong> You are below 75% in
+        <strong>{{ below_list|length }}</strong> subject(s):
+        {{ below_list | map(attribute='subject') | join(', ') }}.
+    </div>
+</div>
+{% endif %}
+
+<!-- Overall + Stats -->
+<div style="display:grid;grid-template-columns:auto 1fr;gap:1.25rem;margin-bottom:1.75rem;align-items:start;">
+    <!-- Ring -->
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+                padding:1.5rem;display:flex;flex-direction:column;align-items:center;gap:.75rem;
+                min-width:200px;animation:fadeUp .5s ease both;">
+        {% set r = 50 %}
+        {% set circ = (2 * 3.14159 * r)|round(2) %}
+        {% set filled = ((overall.percentage / 100) * circ)|round(2) %}
+        <div class="ring-wrap">
+            <svg width="124" height="124" viewBox="0 0 124 124">
+                <circle cx="62" cy="62" r="{{ r }}" stroke="var(--border)" stroke-width="9" fill="none"/>
+                <circle cx="62" cy="62" r="{{ r }}"
+                    stroke="{% if overall.percentage >= 75 %}var(--green){% elif overall.percentage >= 50 %}var(--yellow){% else %}var(--red){% endif %}"
+                    stroke-width="9" fill="none"
+                    class="ring-circle"
+                    style="--total:{{ circ }};"
+                    stroke-dasharray="{{ filled }} {{ circ }}"
+                    stroke-dashoffset="{{ circ }}"
+                    transform="rotate(-90 62 62)"/>
+            </svg>
+            <div class="ring-text">
+                <div class="ring-big" id="ringPct"
+                     style="color:{% if overall.percentage>=75 %}var(--green){% elif overall.percentage>=50 %}var(--yellow){% else %}var(--red){% endif %};">
+                    0%
+                </div>
+                <div class="ring-sub">Overall</div>
+            </div>
+        </div>
+        <div style="text-align:center;">
+            <div style="font-weight:700;font-size:.82rem;">
+                {% if overall.percentage>=75 %}✅ Good Standing{% elif overall.percentage>=50 %}⚠️ Needs Improvement{% else %}🚨 Critical{% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Stat cards -->
+    <div class="stats-grid stagger" style="margin-bottom:0;align-content:start;">
+        <div class="stat-card sc-blue">
+            <div class="stat-icon">📋</div>
+            <div class="stat-num" data-target="{{ overall.total }}">0</div>
+            <div class="stat-label">Total Classes</div>
+        </div>
+        <div class="stat-card sc-green">
+            <div class="stat-icon">✅</div>
+            <div class="stat-num" data-target="{{ overall.present }}">0</div>
+            <div class="stat-label">Present</div>
+        </div>
+        <div class="stat-card sc-red">
+            <div class="stat-icon">❌</div>
+            <div class="stat-num" data-target="{{ overall.absent }}">0</div>
+            <div class="stat-label">Absent</div>
+        </div>
+        <div class="stat-card sc-yellow">
+            <div class="stat-icon">⚠️</div>
+            <div class="stat-num" data-target="{{ below_list|length }}">0</div>
+            <div class="stat-label">Below 75%</div>
+        </div>
+    </div>
+</div>
+
+<!-- Subject Cards -->
+<div class="section-label">📚 Subject-wise Attendance</div>
+<div class="subject-grid" style="margin-bottom:1.75rem;">
+    {% for s in subject_stats %}
+    <div class="subject-card {% if s.percentage>=75 %}card-good{% elif s.percentage>=50 %}card-warn{% else %}card-bad{% endif %}"
+         style="animation-delay:{{ loop.index0 * 0.07 }}s;">
+        <div class="subj-top">
+            <div>
+                <div class="subj-name">{{ s.subject }}</div>
+                <!-- Faculty name shown here -->
+                <div class="subj-faculty">👤 {{ s.faculty_name }}</div>
+                <div style="font-size:.65rem;color:var(--text3);">Period {{ s.period }}</div>
+            </div>
+            <div class="subj-pct {% if s.percentage>=75 %}pct-green{% elif s.percentage>=50 %}pct-yellow{% else %}pct-red{% endif %}">
+                {{ s.percentage }}%
+            </div>
+        </div>
+        <div class="progress-bg">
+            <div class="progress-fill {% if s.percentage>=75 %}pf-green{% elif s.percentage>=50 %}pf-yellow{% else %}pf-red{% endif %}"
+                 data-w="{{ s.percentage }}" style="width:0%;"></div>
+        </div>
+        <div class="subj-counts">
+            <span>✅ {{ s.present }}</span>
+            <span>❌ {{ s.absent }}</span>
+            <span>📋 {{ s.total }}</span>
+        </div>
+        {% if s.below75 %}
+        <div style="margin-top:.6rem;padding:.4rem .65rem;background:var(--red-dim);
+                    border-radius:var(--radius-xs);font-size:.7rem;color:#fca5a5;">
+            ⚠️ Below 75% — improvement needed
+        </div>
+        {% endif %}
+    </div>
+    {% else %}
+    <div style="color:var(--text3);font-style:italic;">No records yet.</div>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const target = {{ overall.percentage }};
+        let cur = 0;
+        const el = document.getElementById('ringPct');
+        const step = Math.max(Math.ceil(target / 40), 1);
+        const t = setInterval(() => {
+            cur = Math.min(cur + step, target);
+            el.textContent = cur + '%';
+            if (cur >= target) clearInterval(t);
+        }, 25);
+    });
+</script>
+{% endblock %}

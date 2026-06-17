@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Change Password — EduTrack{% endblock %}
+{% block nav_links %}
+<a href="{{ url_for('student_dashboard') }}"   class="nav-link">Dashboard</a>
+<a href="{{ url_for('student_history') }}"     class="nav-link">History</a>
+<a href="{{ url_for('student_corrections') }}" class="nav-link">Corrections</a>
+<a href="{{ url_for('change_password') }}"     class="nav-link active">Change Password</a>
+{% endblock %}
+{% block content %}
+<div class="page-head" style="justify-content:center;">
+    <div style="text-align:center;">
+        <div class="page-title">Change Password</div>
+        <div class="page-sub">Update your EduTrack login password</div>
+    </div>
+</div>
+
+<div class="cp-card">
+    <div style="text-align:center;margin-bottom:1.5rem;">
+        <div style="width:52px;height:52px;background:var(--blue-dim);border:1px solid rgba(0,212,255,.25);
+                    border-radius:14px;display:flex;align-items:center;justify-content:center;
+                    font-size:1.5rem;margin:0 auto .75rem;">🔐</div>
+        <div style="font-family:var(--font-head);font-size:1rem;font-weight:700;">Secure your account</div>
+        <div style="font-size:.78rem;color:var(--text3);margin-top:.2rem;">
+            Your default password is your roll number. Change it now.
+        </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('change_password') }}"
+          style="display:flex;flex-direction:column;gap:1rem;">
+        <div class="form-group">
+            <label class="form-label">Current Password *</label>
+            <input class="form-control" type="password" name="current_password"
+                   placeholder="Enter current password" required>
+        </div>
+        <div class="form-group">
+            <label class="form-label">New Password *</label>
+            <input class="form-control" type="password" name="new_password"
+                   placeholder="Min 4 characters" required minlength="4">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Confirm New Password *</label>
+            <input class="form-control" type="password" name="confirm_password"
+                   placeholder="Repeat new password" required>
+        </div>
+        <button type="submit" class="btn btn-blue btn-lg" style="margin-top:.25rem;">
+            🔐 Update Password
+        </button>
+        <a href="{{ url_for('student_dashboard') }}"
+           class="btn btn-ghost" style="text-align:center;justify-content:center;">
+            ← Back to Dashboard
+        </a>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Low Attendance — EduTrack{% endblock %}
+{% block nav_links %}
+<a href="{{ url_for('advisor_dashboard') }}"   class="nav-link">Dashboard</a>
+<a href="{{ url_for('advisor_students') }}"    class="nav-link">Students</a>
+<a href="{{ url_for('low_attendance') }}"      class="nav-link active">Low Attendance</a>
+<a href="{{ url_for('advisor_corrections') }}" class="nav-link">Corrections</a>
+<a href="{{ url_for('advisor_records') }}"     class="nav-link">Records</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <div class="page-title">Low Attendance Students</div>
+        <div class="page-sub">{{ session.get('class_name') }} — Students below 75% overall attendance</div>
+    </div>
+    <span class="badge badge-red" style="font-size:.85rem;padding:.4rem .9rem;">{{ students|length }} student(s) below 75%</span>
+</div>
+
+{% if students %}
+{% for stu in students %}
+<div class="low-card stagger" style="animation-delay:{{ loop.index0 * 0.08 }}s;">
+    <!-- Student Header -->
+    <div class="low-card-head" onclick="toggleCard('card-{{ stu.id }}')">
+        <div style="display:flex;align-items:center;gap:.75rem;">
+            <div class="avatar" style="width:34px;height:34px;font-size:.8rem;">{{ stu.name[0] }}</div>
+            <div>
+                <div style="font-weight:700;font-size:.95rem;">{{ stu.name }}</div>
+                <span class="roll-tag">{{ stu.roll }}</span>
+            </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:1rem;">
+            <div style="text-align:right;">
+                <div style="font-family:var(--font-head);font-size:1.4rem;font-weight:800;color:var(--red);">
+                    {{ stu.overall.percentage }}%
+                </div>
+                <div style="font-size:.7rem;color:var(--text3);">
+                    {{ stu.overall.present }} present / {{ stu.overall.total }} total
+                </div>
+            </div>
+            <span style="color:var(--text3);font-size:.85rem;" id="arrow-{{ stu.id }}">▼</span>
+        </div>
+    </div>
+
+    <!-- Subject Breakdown -->
+    <div id="card-{{ stu.id }}" style="display:none;">
+        <div class="low-card-body">
+            <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);margin-bottom:.75rem;">
+                Subject-wise Breakdown
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.75rem;">
+                {% for s in stu.subjects %}
+                <div style="background:var(--card2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:.9rem;
+                            border-left:3px solid {% if s.percentage >= 75 %}var(--green){% elif s.percentage >= 50 %}var(--yellow){% else %}var(--red){% endif %};">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.6rem;">
+                        <div>
+                            <div style="font-weight:700;font-size:.82rem;color:var(--text);">{{ s.subject }}</div>
+                            <div style="font-size:.65rem;color:var(--blue);">{{ s.faculty_name }}</div>
+                        </div>
+                        <span style="font-family:var(--font-head);font-size:1.1rem;font-weight:800;
+                            color:{% if s.percentage>=75 %}var(--green){% elif s.percentage>=50 %}var(--yellow){% else %}var(--red){% endif %};">
+                            {{ s.percentage }}%
+                        </span>
+                    </div>
+                    <div class="progress-bg">
+                        <div class="progress-fill {% if s.percentage>=75 %}pf-green{% elif s.percentage>=50 %}pf-yellow{% else %}pf-red{% endif %}"
+                             data-w="{{ s.percentage }}" style="width:0%;"></div>
+                    </div>
+                    <div style="font-size:.68rem;color:var(--text3);margin-top:.4rem;display:flex;gap:.6rem;">
+                        <span>✅ {{ s.present }}</span>
+                        <span>❌ {{ s.absent }}</span>
+                        <span>📋 {{ s.total }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+{% else %}
+<div style="text-align:center;padding:4rem;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);">
+    <div style="font-size:2.5rem;margin-bottom:.75rem;">🎉</div>
+    <div style="font-size:1.1rem;font-weight:700;color:var(--green);">All students are above 75%!</div>
+    <div style="font-size:.85rem;color:var(--text3);margin-top:.3rem;">Keep up the great attendance.</div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function toggleCard(id) {
+        const body  = document.getElementById(id);
+        const stuId = id.replace('card-','');
+        const arrow = document.getElementById('arrow-' + stuId);
+        if (body.style.display === 'none') {
+            body.style.display = 'block';
+            body.style.animation = 'fadeUp .3s ease both';
+            arrow.textContent = '▲';
+            // Trigger progress bars
+            body.querySelectorAll('.progress-fill[data-w]').forEach(el => {
+                el.style.width = el.dataset.w + '%';
+            });
+        } else {
+            body.style.display = 'none';
+            arrow.textContent = '▼';
+        }
+        playClick();
+    }
+</script>
+{% endblock %}

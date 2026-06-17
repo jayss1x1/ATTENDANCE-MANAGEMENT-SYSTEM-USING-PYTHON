@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Select Period — EduTrack{% endblock %}
+{% block nav_links %}
+<a href="{{ url_for('faculty_home') }}" class="nav-link active">My Periods</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <div class="page-title">Mark Attendance</div>
+        <div class="page-sub">Select a date and choose your period to mark</div>
+    </div>
+</div>
+
+<div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+            padding:1.1rem 1.25rem;margin-bottom:1.5rem;display:flex;align-items:center;gap:1rem;
+            animation:fadeUp .4s ease both;">
+    <label class="form-label" style="margin:0;white-space:nowrap;">Select Date</label>
+    <input class="form-control" type="date" id="dateInput"
+           value="{{ selected_date }}" style="max-width:200px;"
+           onchange="updateLinks(this.value)">
+    <span style="font-size:.78rem;color:var(--text3);">
+        Period order varies daily — consistent for the same date.
+    </span>
+</div>
+
+<div class="section-label">📚 Your Assigned Periods — {{ assignments|length }} total</div>
+{% if assignments %}
+<div class="assignment-grid stagger" id="assignGrid">
+    {% for asgn in assignments %}
+    <a href="{{ url_for('mark_attendance', assignment_id=asgn.id) }}?date={{ selected_date }}"
+       class="assignment-card" data-id="{{ asgn.id }}">
+        <div class="asgn-period">Period {{ asgn.period_number }}</div>
+        <div class="asgn-subject">{{ asgn.subject }}</div>
+        <div class="asgn-class">
+            <span class="roll-tag" style="font-size:.68rem;">{{ asgn.class_name }}</span>
+            <span style="font-size:.72rem;color:var(--text3);margin-left:.4rem;">{{ asgn.department }}</span>
+        </div>
+        <div class="asgn-arrow">Mark Attendance →</div>
+    </a>
+    {% endfor %}
+</div>
+{% else %}
+<div style="text-align:center;padding:3rem;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);">
+    <div style="font-size:2rem;margin-bottom:.5rem;">📭</div>
+    <div style="color:var(--text3);">No assignments found. Contact your administrator.</div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function updateLinks(newDate) {
+        document.querySelectorAll('#assignGrid .assignment-card').forEach(card => {
+            const aid = card.dataset.id;
+            card.href = `/faculty/mark/${aid}?date=${newDate}`;
+        });
+        playClick();
+    }
+</script>
+{% endblock %}
